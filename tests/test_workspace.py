@@ -8,6 +8,32 @@ from mamad_code.workspace import MAX_FILE, Problem, Workspace, analyze, fingerpr
 
 
 class WorkspaceTests(unittest.TestCase):
+    def test_proposal_size_limit_counts_converted_crlf(self):
+        original = "before\r\n"
+        self.source.write_bytes(original.encode())
+        with self.assertRaises(Problem):
+            self.ws.stage(
+                "large", {"app.py": "x\n" * (MAX_FILE // 2)}, {"app.py": fingerprint(original)}
+            )
+        self.assertEqual(self.source.read_bytes(), original.encode())
+
+    def test_incomplete_rollback_preserves_external_edits(self):
+        plan = self.plan()
+        write = self.ws._write
+
+        def interrupted(name, text, mode):
+            if name == "pkg/api.py":
+                self.source.write_text("external edit\n")
+                raise OSError("second write failed")
+            return write(name, text, mode)
+
+        with (
+            patch.object(self.ws, "_write", side_effect=interrupted),
+            self.assertRaisesRegex(Problem, "app.py"),
+        ):
+            self.ws.apply(plan["id"])
+        self.assertEqual(self.source.read_text(), "external edit\n")
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)

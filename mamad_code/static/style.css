@@ -647,6 +647,13 @@ h1 {
   line-height: 1.4;
   margin: 6px 0 7px;
 }
+#context-title {
+  overflow-wrap:anywhere;
+  letter-spacing:normal;
+}
+#context-hint.failed {
+  color:#ffb390;
+}
 .welcome p {
   color: #9ba1ae;
   font-size: 13px;

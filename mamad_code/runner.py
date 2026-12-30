@@ -85,7 +85,8 @@ async def run_tests(files, timeout=35):
     truncated = False
     timed_out = False
 
-    async def send():
+    async def send() -> None:
+        assert proc.stdin is not None  # Created with PIPE above.
         try:
             proc.stdin.write(payload)
             await proc.stdin.drain()
@@ -94,8 +95,9 @@ async def run_tests(files, timeout=35):
         finally:
             proc.stdin.close()
 
-    async def receive():
+    async def receive() -> None:
         nonlocal truncated
+        assert proc.stdout is not None
         while chunk := await proc.stdout.read(8192):
             space = MAX_OUTPUT - len(result)
             if len(chunk) > space:

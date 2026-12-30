@@ -10,6 +10,7 @@ import stat
 import tempfile
 import threading
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -178,9 +179,9 @@ def diff(name, old, new):
 class Proposal:
     id: str
     summary: str
-    before: dict
-    after: dict
-    context: dict
+    before: dict[str, str | None]
+    after: dict[str, str]
+    context: dict[str, str]
     created: float
 
     def public(self):
@@ -260,7 +261,7 @@ class Workspace:
         with self.lock:
             self.rules = {}
             self.truncated = False
-            result = {}
+            result: dict[str, str] = {}
             total = 0
             visited = 0
             for directory, folders, files in os.walk(self.root, followlinks=False):
@@ -339,14 +340,16 @@ class Workspace:
                     current is not None and name not in self.index
                 ):
                     raise Problem(f"{name} changed. Refresh and review the current version.", 409)
-                if not isinstance(text, str) or "\0" in text or len(text.encode()) > MAX_FILE:
-                    raise Problem("Proposed file is not valid UTF-8 text or exceeds 256 KiB.")
+                if not isinstance(text, str) or "\0" in text:
+                    raise Problem("Proposed file must be text without null characters.")
                 if (
                     current is not None
                     and "\r\n" in current
                     and "\n" not in current.replace("\r\n", "")
                 ):
                     text = text.replace("\r\n", "\n").replace("\n", "\r\n")
+                if len(text.encode()) > MAX_FILE:
+                    raise Problem(f"{name} exceeds 256 KiB with its on-disk line endings.")
                 if current != text:
                     old[name] = current
                     new[name] = text
@@ -406,7 +409,7 @@ class Workspace:
             if tmp:
                 tmp.unlink(missing_ok=True)
 
-    def _commit(self, before, after):
+    def _commit(self, before: Mapping[str, str | None], after: Mapping[str, str | None]) -> None:
         done = []
         modes = {}
         created = []
@@ -423,13 +426,27 @@ class Workspace:
                 self._write(name, text, modes[name])
                 done.append(name)
         except (OSError, Problem) as e:
+            unresolved: list[str] = []
             for name in reversed(done):
-                self._write(name, before[name], modes[name])
+                try:
+                    # A different editor may have saved after our first write.
+                    if self._read(name) != after[name]:
+                        unresolved.append(name)
+                        continue
+                    self._write(name, before[name], modes[name])
+                except (OSError, Problem):
+                    unresolved.append(name)
             for folder in created:
                 try:
                     folder.rmdir()
                 except OSError:
                     pass
+            if unresolved:
+                raise Problem(
+                    "Rollback incomplete. Review these files before retrying: "
+                    + ", ".join(unresolved),
+                    409,
+                ) from e
             raise Problem("Write failed. Completed edits were rolled back.", 409) from e
 
     def apply(self, pid):

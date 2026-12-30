@@ -25,7 +25,9 @@ class EventStream(StreamingResponse):
         try:
             await super().__call__(scope, receive, send)
         finally:
-            await self.body_iterator.aclose()
+            close = getattr(self.body_iterator, "aclose", None)
+            if close is not None:
+                await close()
 
 
 class Manual(BaseModel):
@@ -128,7 +130,7 @@ def create_app(root, engine=None):
 
     @router.get("/search")
     def search(q: str):
-        hits = []
+        hits: list[dict[str, str | int]] = []
         if not q.strip() or len(q) > 180:
             return hits
         key = q.lower()
@@ -136,6 +138,8 @@ def create_app(root, engine=None):
             for path, text in ws.index.items():
                 if key in path.lower():
                     hits.append({"path": path, "line": 1, "text": ""})
+                    if len(hits) >= 100:
+                        return hits
                 for n, line in enumerate(text.splitlines(), 1):
                     pos = line.lower().find(key)
                     if pos >= 0:

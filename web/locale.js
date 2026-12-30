@@ -23,9 +23,15 @@ const labels = {
   "New conversation": "گفتگوی جدید",
   "Close assistant": "بستن دستیار",
   Close: "بستن",
-  "What are we building?": "چی بسازیم؟",
-  "Ask about your code, fix a bug or plan a change across files.":
-    "دربارهٔ کد بپرس، خطاها رو پیدا کن یا چند فایل رو با هم تغییر بده.",
+  "Choose a file": "انتخاب فایل",
+  "files selected": "فایل انتخاب شده",
+  "Use the paperclip to attach a file.": "با دکمهٔ گیره فایل‌های موردنیاز رو انتخاب کن.",
+  "Only attached files go to the model. Review edits before saving.":
+    "فقط فایل‌های پیوست به مدل فرستاده می‌شن. قبل از ذخیره، تغییرات رو بررسی کن.",
+  "Tests failed. Fix includes the latest test output.":
+    "تست‌ها خطا داشتن. با «رفع خطا» آخرین خروجی تست هم به مدل فرستاده می‌شه.",
+  "Tests passed on the saved files.": "تست‌های نسخهٔ ذخیره‌شده موفق بودن.",
+  "The draft changed. Review it again.": "پیش‌نویس تغییر کرد. دوباره بررسیش کن.",
   "Explain this file": "این فایل رو توضیح بده",
   "Fix a failing test": "علت خطای تست رو پیدا کن",
   "Write unit tests": "تست واحد بنویس",
@@ -52,8 +58,8 @@ const labels = {
     "این فایل رو توضیح بده و حالت‌های خاصی رو که ممکنه باعث خطا بشن مشخص کن.",
   "Write focused unit tests for the active file in a new test file.":
     "برای فایل فعال در یک فایل جدید تست واحد بنویس.",
-  "Fix the failing behavior in the implementation. Keep the tests unchanged.":
-    "خطای کد اصلی رو برطرف کن. تست‌ها رو تغییر نده.",
+  "Find the cause of the test failure and propose the smallest fix. Keep the tests unchanged.":
+    "علت شکست تست رو پیدا کن و با کمترین تغییر در کد اصلی برطرفش کن. تست‌ها رو تغییر نده.",
   "No files": "بدون فایل",
   "Local models": "مدل‌های محلی",
   "Start a local provider, then refresh. For Ollama, download a coding model first.":

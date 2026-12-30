@@ -112,7 +112,7 @@ def parse_changes(text, source, mode):
         or not 1 <= len(obj["edits"]) <= 12
     ):
         raise Problem("Expected a summary and 1–12 exact edits.", 422)
-    groups = {}
+    groups: dict[str, list[tuple[int, int, str]]] = {}
     for edit in obj["edits"]:
         if (
             not isinstance(edit, dict)

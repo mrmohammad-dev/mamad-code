@@ -1,13 +1,13 @@
 # Mamad Code
 
-Local coding workbench for Python and web projects.
+Review a model’s proposed edits file by file, run Python tests on a temporary copy, then apply or discard the changes.
 
 [![Test](https://github.com/mrmohammad-dev/mamad-code/actions/workflows/test.yml/badge.svg)](https://github.com/mrmohammad-dev/mamad-code/actions/workflows/test.yml)
 [راهنمای فارسی](docs/FA.md) · [Try the demo](#quick-start) · [Connect a model](#local-models)
 
-Open a project, select the files a local model can see, and review its changes in a browser. Run the proposed version in a temporary Python container before deciding whether to write the files. No paid inference API is required.
+The browser editor works on its own. Connect a local model for suggestions and Docker for test previews. The demo below includes a shipping calculation with a failing boundary test.
 
-![Mamad Code workspace with Python source, symbols and a local Qwen Coder model](docs/studio.png)
+![The demo shipping function and the local assistant with the selected file](docs/studio.png)
 
 ## Quick start
 
@@ -31,7 +31,7 @@ The editor works without a model. Install a [local model](#local-models) for the
 4. Open **Review changes** and inspect the actual diff. **Test preview** runs a copy with the proposed changes. Nothing in the working tree is modified by this test.
 5. Choose **Apply changes**, download a patch, or discard the proposal. **Undo last apply** can restore the most recent batch if those files are still unchanged.
 
-![A real Qwen Coder proposal and passing Docker preview](docs/review.png)
+![Review of the threshold fix with a passing Docker preview](docs/review.png)
 
 ## Local models
 
@@ -58,7 +58,7 @@ Provider and address can also be set via `MAMAD_CODE_PROVIDER` and `MAMAD_CODE_U
 - **CodeMirror 6** provides tabs, syntax highlighting for Python, JavaScript, TypeScript, Markdown, HTML, CSS and JSON, search, folding and key bindings. Python outlines and parse errors come from the standard library AST.
 - **Ask** streams an explanation. **Edit** requests one or more exact replacements or new files. **Fix** includes the latest test output and blocks edits to common test paths. No model command is executed by the editor.
 - **Context** starts with the active file. Pin related files with the paperclip. Up to eight files and 16,000 source characters fit in a request. The last two conversation turns may be included. Start a new conversation to clear history. Large contexts may exceed a model's token budget.
-- **Review** checks exact unique matches and overlapping spans. A proposal expires after 30 minutes. Before applying, the server verifies source and target content, then replaces each file using a temporary file. It attempts to roll back earlier replacements on a write failure. This does not guarantee crash-atomic changes across files. Use version control.
+- **Review** verifies unique, non-overlapping edits. Proposals expire after 30 minutes. The server checks for stale files before replacing them. If a later write fails, rollback skips files that another editor changed and reports the paths for manual review. A crash can still interrupt a batch. Keep your work in version control.
 - **Git** displays the current branch, indexed changed paths and working-tree diffs against HEAD. The GitHub link is derived from the origin remote. You control commits and pushes in Git. For a fresh clone use `python start.py --clone OWNER/REPO`. Git must already be configured for private repositories.
 - **Shortcuts** include Ctrl/Cmd+K for project search, Ctrl/Cmd+F for editor search and Ctrl/Cmd+S for a review. Enter sends a prompt. Shift+Enter adds a line.
 

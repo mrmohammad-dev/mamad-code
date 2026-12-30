@@ -55,7 +55,7 @@ def git(root, *args):
 
 
 def info(root, files):
-    empty = {"branch": None, "url": None, "changes": [], "revision": None}
+    empty: dict[str, object] = {"branch": None, "url": None, "changes": [], "revision": None}
     try:
         if Path(git(root, "rev-parse", "--show-toplevel")).resolve() != root:
             return empty

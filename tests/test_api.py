@@ -100,6 +100,13 @@ class ServerTests(unittest.TestCase):
 
     def test_models(self):
         self.assertEqual(self.client.get("/api/models").json()["models"], [MODEL])
+
+    def test_limit_applies_to_filename_only_matches(self):
+        for i in range(110):
+            (self.root / f"empty_{i}.py").touch()
+        self.client.get("/api/workspace")
+        hits = self.client.get("/api/search?q=empty_").json()
+        self.assertEqual(len(hits), 100)
         self.mock.mode = "offline"
         self.assertIsNotNone(self.client.get("/api/models").json()["error"])
         self.assertEqual(self.client.post("/api/assistant", json=TASK).status_code, 503)

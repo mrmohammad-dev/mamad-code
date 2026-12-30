@@ -124,9 +124,7 @@ function side(which) {
 function drawSide() {
   const pane = $("#side");
   $$("nav button").forEach((el) => el.classList.toggle("selected", el.dataset.act === state.side));
-  $("#section").textContent = t(
-    { files: "Explorer", search: "Search", git: "Source control" }[state.side],
-  );
+  $("#section").textContent = t({ files: "Explorer", search: "Search", git: "Source control" }[state.side]);
   $("#outline").hidden = state.side !== "files";
   if (state.side === "search") {
     pane.innerHTML =
@@ -189,11 +187,7 @@ function drawSide() {
         shut = state.closed.has(key);
       html += btn(
         "folder",
-        icon(shut ? "next" : "down") +
-          icon(shut ? "folder" : "opened") +
-          "<span>" +
-          esc(name) +
-          "</span>",
+        icon(shut ? "next" : "down") + icon(shut ? "folder" : "opened") + "<span>" + esc(name) + "</span>",
         key,
         "folder",
       );
@@ -417,13 +411,19 @@ function create() {
 }
 async function save() {
   if (!current()?.dirty) return;
+  const file = current();
+  const draft = view.state.doc.toString();
   const proposal = await api("proposals", {
-    path: state.active,
-    text: view.state.doc.toString(),
-    base: current().base,
+    path: file.path,
+    text: draft,
+    base: file.base,
   });
+  if (file !== current() || draft !== view.state.doc.toString()) {
+    await api("proposals/" + proposal.id, undefined, "DELETE");
+    throw Error(t("The draft changed. Review it again."));
+  }
   proposal.manual = true;
-  proposal.draft = view.state.doc.toString();
+  proposal.draft = draft;
   review(proposal);
 }
 function drawOutput() {
@@ -489,6 +489,7 @@ async function runTests(preview = false) {
     state.testing = false;
     $("#run").disabled = false;
     drawOutput();
+    drawContext();
   }
 }
 function review(proposal) {
@@ -505,14 +506,13 @@ function review(proposal) {
         "</div>",
     )
     .join("");
-  const overview = proposal.changes.map((c) => esc(c.path)).join(" · ");
+  const overview =
+    !proposal.manual && proposal.summary ? '<p dir="auto">' + esc(proposal.summary) + "</p>" : "";
   modal(
     t("Review changes") + " (" + proposal.changes.length + ")",
-    '<p dir="ltr">' +
-      overview +
-      "</p>" +
+    overview +
       body +
-      '<pre id="preview-output" hidden></pre><div class="bar">' +
+      '<pre id="preview-output" aria-live="polite" hidden></pre><div class="bar">' +
       btn("discard", t("Discard")) +
       btn("patch", icon("download"), "", "ic", "Patch") +
       '<div class="spacer"></div>' +
@@ -531,13 +531,7 @@ function download() {
   const data = state.proposal.changes
     .map(
       (c) =>
-        "diff --git a/" +
-        c.path +
-        " b/" +
-        c.path +
-        "\n" +
-        (c.new ? "new file mode 100644\n" : "") +
-        c.diff,
+        "diff --git a/" + c.path + " b/" + c.path + "\n" + (c.new ? "new file mode 100644\n" : "") + c.diff,
     )
     .join("");
   const url = URL.createObjectURL(new Blob([data], { type: "text/plain" }));
@@ -603,11 +597,30 @@ state.pending = new Map();
 state.attach = true;
 function context() {
   const selected = new Set(state.pin);
-  if (state.attach && current()?.base) selected.add(state.active);
+  if (selected.size < 8 && state.attach && current()?.base) selected.add(state.active);
   return [...selected];
 }
 function drawContext() {
   const selected = context();
+  const title = $("#context-title");
+  title.textContent =
+    selected.length === 1
+      ? basename(selected[0])
+      : selected.length
+        ? selected.length + " " + t("files selected")
+        : t("Choose a file");
+  title.title = selected.join("\n");
+  const hint = $("#context-hint");
+  hint.textContent = t(
+    !selected.length
+      ? "Use the paperclip to attach a file."
+      : state.run && !state.run.ok
+        ? "Tests failed. Fix includes the latest test output."
+        : state.run?.ok
+          ? "Tests passed on the saved files."
+          : "Only attached files go to the model. Review edits before saving.",
+  );
+  hint.classList.toggle("failed", !!selected.length && !!state.run && !state.run.ok);
   $("#context").innerHTML =
     btn("attach", icon("clip"), "", "ic", t("Attach files")) +
     selected
@@ -669,24 +682,33 @@ function pin(p, remove = false) {
 }
 function mode(m) {
   state.mode = m;
-  $$("#modes button").forEach((el) => el.classList.toggle("active", el.dataset.id === m));
+  $$("#modes button").forEach((el) => {
+    el.classList.toggle("active", el.dataset.id === m);
+    el.setAttribute("aria-pressed", el.dataset.id === m);
+  });
   $("#question").placeholder = t(
     { ask: "Ask about your code…", edit: "Describe a change…", fix: "Describe the bug…" }[m],
   );
   drawContext();
 }
-function example(m) {
-  mode(m);
-  showRight();
-  const prompt = t(
+function starter(m) {
+  return t(
     {
       ask: "Explain this file and point out any risky edge cases.",
       edit: "Write focused unit tests for the active file in a new test file.",
-      fix: "Fix the failing behavior in the implementation. Keep the tests unchanged.",
+      fix: "Find the cause of the test failure and propose the smallest fix. Keep the tests unchanged.",
     }[m],
   );
-  $("#question").value = prompt;
-  $("#question").focus();
+}
+function example(m) {
+  if (!context().length) return attach();
+  mode(m);
+  showRight();
+  const prompt = starter(m);
+  const input = $("#question");
+  if (!input.value.trim() || ["ask", "edit", "fix"].some((k) => input.value === starter(k)))
+    input.value = prompt;
+  input.focus();
 }
 function select(model) {
   state.model = model;
@@ -749,6 +771,7 @@ function scroll() {
 function sending(value) {
   $("#send").innerHTML = icon(value ? "stop" : "up");
   $("#send").title = t(value ? "Stop" : "Send");
+  $("#send").setAttribute("aria-label", $("#send").title);
   $("#question").readOnly = value;
 }
 async function send() {
@@ -865,6 +888,7 @@ async function send() {
 }
 function reset() {
   if (state.ctrl) return;
+  if ($("#question").value.trim() && !confirm(t("Discard unsaved changes?"))) return;
   state.history = [];
   $("#thread").replaceChildren();
   $(".welcome").hidden = false;
@@ -912,9 +936,7 @@ function help() {
   modal(
     "Mamad Code · " + state.tree.version,
     "<p>" +
-      t(
-        "Use Ask for explanations, Edit for code changes and Fix to include the most recent test output.",
-      ) +
+      t("Use Ask for explanations, Edit for code changes and Fix to include the most recent test output.") +
       "</p><p>" +
       t("Review the patch before applying it. Unsaved drafts and chat live only in this tab.") +
       "</p><pre>Ctrl K     " +
