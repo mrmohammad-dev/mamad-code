@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="session" content="__SESSION__" />
+    <meta name="theme-color" content="#141518" />
+    <link rel="icon" href="/static/mark.svg" />
+    <link rel="stylesheet" href="/static/style.css" />
+    <link rel="preload" href="/static/inter.woff2" as="font" type="font/woff2" crossorigin />
+    <script src="/static/app.js" defer></script>
+    <title>Mamad Code</title>
+  </head>
+  <body>
+    <header>
+      <div class="brand"><img src="/static/mark.svg" alt="" /><b>Mamad Code</b></div>
+      <div class="project"><i data-icon="folder"></i><b id="project">Workspace</b></div>
+      <button class="quick" data-act="quick">
+        <i data-icon="search"></i><span data-i>Go to file</span><kbd>Ctrl K</kbd>
+      </button>
+      <div class="right">
+        <button class="primary" data-act="run" id="run">
+          <i data-icon="play"></i><span data-i>Run tests</span>
+        </button>
+        <div class="line"></div>
+        <button class="ic" data-icon="panel" data-act="right" title="Toggle assistant"></button>
+        <button class="ic" data-icon="settings" data-act="settings" title="Settings"></button>
+      </div>
+    </header>
+    <div id="space">
+      <nav>
+        <button data-icon="files" data-act="files" title="Explorer" class="selected"></button>
+        <button data-icon="search" data-act="search" title="Search"></button>
+        <button data-icon="branch" data-act="git" title="Source control"></button>
+        <button data-icon="test" data-act="testpane" title="Tests"></button>
+        <div class="spacer"></div>
+        <button data-icon="undo" data-act="undo" title="Undo last apply" disabled></button>
+        <button data-icon="help" data-act="help" title="Help"></button>
+        <button data-act="lang" id="lang" title="فارسی">فا</button>
+      </nav>
+      <div id="veil" data-act="hide"></div>
+      <aside id="explorer">
+        <div class="head">
+          <b id="section" data-i>Explorer</b>
+          <div class="spacer"></div>
+          <button class="ic" data-act="create" data-icon="create" title="New file"></button>
+          <button class="ic" data-act="reload" data-icon="refresh" title="Refresh"></button>
+        </div>
+        <div id="side"></div>
+        <div id="outline">
+          <button data-act="outline" class="caption">
+            <i data-icon="down"></i><span data-i>Outline</span>
+          </button>
+          <div id="symbols"></div>
+        </div>
+      </aside>
+      <main>
+        <div id="tabs"></div>
+        <div id="crumb">
+          <div id="path"></div>
+          <button
+            class="ic"
+            data-act="save"
+            data-icon="save"
+            title="Review changes · Ctrl S"
+            disabled
+          ></button>
+        </div>
+        <div id="editor"></div>
+        <div id="bottom" hidden>
+          <div class="head">
+            <button data-act="testpane" class="active">
+              <i data-icon="terminal"></i><span data-i>Test output</span>
+            </button>
+            <button data-act="problems">
+              <i data-icon="problems"></i><span data-i>Problems</span><span id="problem-count">0</span>
+            </button>
+            <div class="spacer"></div>
+            <button class="ic" data-act="run" data-icon="play" title="Run tests"></button>
+            <button class="ic" data-act="bottom" data-icon="x" title="Close"></button>
+          </div>
+          <div id="console"></div>
+        </div>
+      </main>
+      <aside id="assistant">
+        <div class="head">
+          <i data-icon="sparkles"></i><b data-i>Assistant</b>
+          <div class="spacer"></div>
+          <button class="ic" data-icon="plus" data-act="reset" title="New conversation"></button>
+          <button class="ic" data-icon="x" data-act="right" title="Close assistant"></button>
+        </div>
+        <div id="conversation">
+          <div class="welcome">
+            <div class="art">
+              <svg viewBox="0 0 120 100" fill="none" aria-hidden="true">
+                <g stroke="#baf67c" stroke-width="1.5" stroke-linejoin="round">
+                  <path
+                    d="M22 60 60 40 98 60 60 81Z"
+                    fill="#9ae44c"
+                    fill-opacity=".09"
+                    stroke-opacity=".44"
+                  />
+                  <path
+                    d="M22 48 60 28 98 48 60 69Z"
+                    fill="#83d248"
+                    fill-opacity=".2"
+                    stroke-opacity=".75"
+                  />
+                  <path d="M22 36 60 16 98 36 60 57Z" fill="#26351d" />
+                  <path
+                    d="m52 29-10 5 4 6m24-8 7 6-10 5M55 44l9-16"
+                    stroke-width="2.7"
+                    stroke-linecap="round"
+                  />
+                  <path d="M97 11v12m-6-6h12M16 65v8m-4-4h8" />
+                </g>
+              </svg>
+            </div>
+            <h1 data-i>What are we building?</h1>
+            <p data-i>Ask about your code, fix a bug or plan a change across files.</p>
+            <div class="examples">
+              <button data-act="example" data-id="ask">
+                <i data-icon="book"></i><span data-i>Explain this file</span><i data-icon="diagonal"></i>
+              </button>
+              <button data-act="example" data-id="fix">
+                <i data-icon="bug"></i><span data-i>Fix a failing test</span><i data-icon="diagonal"></i>
+              </button>
+              <button data-act="example" data-id="edit">
+                <i data-icon="test"></i><span data-i>Write unit tests</span><i data-icon="diagonal"></i>
+              </button>
+            </div>
+          </div>
+          <div id="thread"></div>
+        </div>
+        <div id="compose">
+          <div id="context"></div>
+          <textarea
+            maxlength="4000"
+            rows="3"
+            dir="auto"
+            id="question"
+            aria-label="Message"
+            placeholder="Ask about your code…"
+          ></textarea>
+          <div class="sendrow">
+            <div id="modes">
+              <button data-act="mode" data-id="ask" class="active" data-i>Ask</button>
+              <button data-act="mode" data-id="edit" data-i>Edit</button>
+              <button data-act="mode" data-id="fix" data-i>Fix</button>
+            </div>
+            <button class="primary" id="send" data-act="send" data-icon="up" title="Send"></button>
+          </div>
+        </div>
+        <div class="models">
+          <button id="model" data-act="models">
+            <span class="dot"></span><span id="model-name">Models</span><i data-icon="down"></i>
+          </button>
+          <span class="secure"><i data-icon="shield"></i><span data-i>Local</span></span>
+        </div>
+      </aside>
+    </div>
+    <footer>
+      <button data-act="git" class="branch">
+        <i data-icon="branch"></i><span id="branch">main</span>
+      </button>
+      <button data-act="problems"><i data-icon="problems"></i><span id="errors">0</span></button>
+      <span id="notice"></span>
+      <div class="spacer"></div>
+      <span id="cursor">Ln 1, Col 1</span><span class="desktop">UTF-8</span><span id="syntax"></span>
+      <button data-act="right" class="mobile" data-icon="sparkles" title="Assistant"></button>
+    </footer>
+    <dialog id="dialog">
+      <div class="head">
+        <b id="title"></b>
+        <div class="spacer"></div>
+        <button class="ic" data-act="close" data-icon="x" title="Close"></button>
+      </div>
+      <div id="inside"></div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>
